@@ -144,7 +144,7 @@ export async function inspectUrl(
   const hits: MeasuredHit[] = [];
   const crawlErrors: string[] = [];
   const crawlNotes: string[] = [];
-  let axeAgg = { pages: 0, violations: 0, passes: 0 };
+  const axeAgg = { pages: 0, violations: 0, passes: 0 };
   const a11yCfg = {
     enabled: opts.a11yProfile?.enabled ?? true,
     keyboard: opts.a11yProfile?.keyboard ?? true,

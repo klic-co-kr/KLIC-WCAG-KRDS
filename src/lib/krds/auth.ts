@@ -51,7 +51,7 @@ export function loginUser(emailRaw: string, password: string): {
   const email = emailRaw.trim().toLowerCase();
   return mutateStore((store) => {
     purgeExpiredSessions(store);
-    const user = store.users.find((u: any) => u.email === email);
+    const user = store.users.find((u) => u.email === email);
     if (!user || !verifyPassword(password, user.passwordHash)) {
       throw new AuthError("이메일 또는 비밀번호가 올바르지 않습니다.", 401);
     }
@@ -71,7 +71,7 @@ export function loginUser(emailRaw: string, password: string): {
 export function logoutByToken(token: string | undefined): void {
   if (!token) return;
   mutateStore((store) => {
-    store.sessions = store.sessions.filter((s: any) => s.token !== token);
+    store.sessions = store.sessions.filter((s) => s.token !== token);
   });
 }
 
@@ -83,7 +83,7 @@ function findUserByToken(token: string | undefined): User | null {
       (s) => s.token === token && new Date(s.expiresAt).getTime() > Date.now(),
     );
     if (!session) return null;
-    return store.users.find((u: any) => u.id === session.userId) ?? null;
+    return store.users.find((u) => u.id === session.userId) ?? null;
   });
 }
 

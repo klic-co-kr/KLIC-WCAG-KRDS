@@ -51,24 +51,36 @@ const PRIORITY_LABELS: Record<string, string> = {
 
 export function RuleInsightModal({ rule, onClose }: Props) {
   const [data, setData] = useState<InsightResp | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(rule != null);
   const [showCode, setShowCode] = useState(false);
 
-  useEffect(() => {
-    if (!rule) return;
+  // rule 변경 시 상태 초기화 — 렌더 중 조정 패턴 (이펙트 내 동기 setState 대체)
+  const [prevRule, setPrevRule] = useState<Props["rule"]>(rule);
+  if (prevRule !== rule) {
+    setPrevRule(rule);
     setLoading(true);
     setData(null);
     setShowCode(false);
+  }
+
+  useEffect(() => {
+    if (!rule) return;
     const u = new URL("/api/v1/rules", window.location.origin);
     u.searchParams.set("mode", "insight");
     u.searchParams.set("code", rule.code);
     u.searchParams.set("subcategory", rule.subcategory);
     u.searchParams.set("domain", rule.domain);
-    fetch(u.toString())
-      .then((r) => r.json())
-      .then((j) => setData(j as InsightResp))
-      .catch(() => setData({ code: rule.code, items: [], htmlExample: null }))
-      .finally(() => setLoading(false));
+    void (async () => {
+      try {
+        const r = await fetch(u.toString());
+        const j = (await r.json()) as InsightResp;
+        setData(j);
+      } catch {
+        setData({ code: rule.code, items: [], htmlExample: null });
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, [rule]);
 
   if (!rule) return null;

@@ -307,7 +307,9 @@ export function AnalysisDetailClient() {
 
   // 초기 로드
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   const findings: Finding[] = useMemo(() => {

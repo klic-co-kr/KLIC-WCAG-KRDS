@@ -23,6 +23,7 @@ import { KQ_META, optionsToAxes } from "./kq";
 import { mapSeverity, severityToPriority } from "./severity-map";
 import { inspectUrl, type MeasuredHit } from "./inspect";
 import { newId } from "./password";
+import { analysisProgress, pushAnalysisEvent } from "./events";
 import {
   buildExecutiveSummaryText,
   buildRichSections,
@@ -550,7 +551,6 @@ export async function runAnalysisJob(
   id: string,
   mutate: (fn: (job: AnalysisJob) => void) => void,
 ): Promise<void> {
-  const { pushAnalysisEvent, analysisProgress } = requireProgressHooks();
   mutate((job) => {
     if (job.id !== id) return;
     job.status = "running";
@@ -613,19 +613,6 @@ export async function runAnalysisJob(
       message: e instanceof Error ? e.message : String(e),
     });
   }
-}
-
-function requireProgressHooks() {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { pushAnalysisEvent, analysisProgress } = require("./events") as {
-    pushAnalysisEvent: (
-      jobId: string,
-      type: string,
-      opts?: { progress?: number; message?: string; data?: Record<string, unknown> },
-    ) => void;
-    analysisProgress: (jobId: string, step: string, progress: number, detail?: string) => void;
-  };
-  return { pushAnalysisEvent, analysisProgress };
 }
 
 export { getAllRules, getCatalogSummary } from "./rules";

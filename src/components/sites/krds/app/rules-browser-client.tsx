@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { RuleDef, RuleDomain } from "@/lib/krds/types";
 import { RADIUS_ORDER, radiusBadge, radiusLetter } from "@/lib/krds/kq";
@@ -54,54 +54,69 @@ export function RulesBrowserClient() {
   const [insightRule, setInsightRule] = useState<RuleDef | null>(null);
   const limit = 40;
 
-  const loadSummary = useCallback(async () => {
-    const r = await fetch("/api/v1/rules?mode=summary");
-    setSummary((await r.json()) as Summary);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const r = await fetch("/api/v1/rules?mode=summary");
+      const j = (await r.json()) as Summary;
+      if (!cancelled) setSummary(j);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const loadCats = useCallback(async () => {
-    const u = new URL("/api/v1/rules", window.location.origin);
-    u.searchParams.set("mode", "categories");
-    if (domain) u.searchParams.set("domain", domain);
-    const r = await fetch(u);
-    const j = (await r.json()) as { items: Cat[] };
-    setCats(j.items ?? []);
-  }, [domain]);
-
-  const loadRules = useCallback(async () => {
-    const u = new URL("/api/v1/rules", window.location.origin);
-    u.searchParams.set("mode", "list");
-    if (domain) u.searchParams.set("domain", domain);
-    if (q.trim()) u.searchParams.set("q", q.trim());
-    if (catFilter) {
-      const [category, subcategory] = catFilter.split("||");
-      if (category) u.searchParams.set("category", category);
-      if (subcategory) u.searchParams.set("subcategory", subcategory);
-    }
-    u.searchParams.set("limit", String(limit));
-    u.searchParams.set("offset", String(offset));
-    const r = await fetch(u.toString());
-    const j = (await r.json()) as { items: RuleDef[]; total: number };
-    setItems(j.items ?? []);
-    setTotal(j.total ?? 0);
-  }, [domain, q, offset, catFilter]);
-
-  useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
-
-  useEffect(() => {
+  // 도메인·검색어 변경 시 페이징·카테고리 필터 초기화 (렌더 중 조정 패턴)
+  const [prevFilter, setPrevFilter] = useState<{ domain: string; q: string }>({
+    domain,
+    q,
+  });
+  if (prevFilter.domain !== domain || prevFilter.q !== q) {
+    setPrevFilter({ domain, q });
     setOffset(0);
     setCatFilter(null);
-  }, [domain, q]);
+  }
 
   useEffect(() => {
-    void loadCats();
-  }, [loadCats]);
+    let cancelled = false;
+    void (async () => {
+      const u = new URL("/api/v1/rules", window.location.origin);
+      u.searchParams.set("mode", "categories");
+      if (domain) u.searchParams.set("domain", domain);
+      const r = await fetch(u);
+      const j = (await r.json()) as { items: Cat[] };
+      if (!cancelled) setCats(j.items ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [domain]);
 
   useEffect(() => {
-    void loadRules();
-  }, [loadRules]);
+    let cancelled = false;
+    void (async () => {
+      const u = new URL("/api/v1/rules", window.location.origin);
+      u.searchParams.set("mode", "list");
+      if (domain) u.searchParams.set("domain", domain);
+      if (q.trim()) u.searchParams.set("q", q.trim());
+      if (catFilter) {
+        const [category, subcategory] = catFilter.split("||");
+        if (category) u.searchParams.set("category", category);
+        if (subcategory) u.searchParams.set("subcategory", subcategory);
+      }
+      u.searchParams.set("limit", String(limit));
+      u.searchParams.set("offset", String(offset));
+      const r = await fetch(u.toString());
+      const j = (await r.json()) as { items: RuleDef[]; total: number };
+      if (!cancelled) {
+        setItems(j.items ?? []);
+        setTotal(j.total ?? 0);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [domain, q, catFilter, offset, limit]);
 
   const axes = summary?.radiusAxes ?? [];
 

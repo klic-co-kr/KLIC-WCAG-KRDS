@@ -45,10 +45,10 @@ export function listAnalysesForUser(user: User): AnalysisJob[] {
   const rows =
     user.role === "admin"
       ? store.analyses
-      : store.analyses.filter((a: any) => a.userId === user.id);
+      : store.analyses.filter((a) => a.userId === user.id);
   return rows
     .slice()
-    .sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(listProjection);
 }
 
@@ -58,7 +58,7 @@ export function getAnalysisForUser(
   _opts?: { includeRuleResults?: boolean },
 ): AnalysisJob {
   const store = readStore();
-  const job = store.analyses.find((a: any) => a.id === id);
+  const job = store.analyses.find((a) => a.id === id);
   if (!job) throw new AnalysisError("분석을 찾을 수 없습니다.", 404);
   if (user.role !== "admin" && job.userId !== user.id) {
     throw new AnalysisError("접근 권한이 없습니다.", 403);
@@ -127,7 +127,7 @@ export function createAnalysis(
 
   void runAnalysisJob(job.id, (mutator) => {
     mutateStore((s) => {
-      const row = s.analyses.find((a: any) => a.id === job.id);
+      const row = s.analyses.find((a) => a.id === job.id);
       if (row) mutator(row);
     });
   });
@@ -137,7 +137,7 @@ export function createAnalysis(
 
 export function cancelAnalysis(user: User, id: string): AnalysisJob {
   return mutateStore((s) => {
-    const job = s.analyses.find((a: any) => a.id === id);
+    const job = s.analyses.find((a) => a.id === id);
     if (!job) throw new AnalysisError("분석을 찾을 수 없습니다.", 404);
     if (user.role !== "admin" && job.userId !== user.id) {
       throw new AnalysisError("접근 권한이 없습니다.", 403);
